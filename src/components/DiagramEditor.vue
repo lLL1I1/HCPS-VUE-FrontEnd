@@ -111,7 +111,15 @@
           style="vector-effect: non-scaling-stroke;"
         />
         
-        <!-- Relationship Text Labels -->
+        <!-- Control Handles for Information Flows (only show when selected) -->
+        <template v-for="relationship in diagram.relationships" :key="relationship.id + '-ctrl'">
+          <g v-show="relationship.type !== 'entity-ref' && selectedRelationshipId === relationship.id">
+            <circle :cx="(relationship.startX + relationship.endX) / 2" :cy="(relationship.startY + relationship.endY) / 2" r="8" fill="#3498db" stroke="#fff" stroke-width="2" style="cursor:move;" @mousedown.stop="startDragRelationship(relationship, $event)" />
+            <circle :cx="relationship.endX" :cy="relationship.endY" r="8" fill="#e74c3c" stroke="#fff" stroke-width="2" style="cursor:crosshair;" @mousedown.stop="startRotateRelationship(relationship, $event)" />
+          </g>
+        </template>
+        
+        <!-- Relationship Text Labels - Hide for Entity Ref -->
         <foreignObject
           v-for="relationship in diagram.relationships"
           :key="relationship.id + '-text'"
@@ -119,6 +127,7 @@
           :y="(relationship.startY + relationship.endY) / 2 - 25"
           width="100"
           height="20"
+          v-show="relationship.type !== 'entity-ref'"
         >
           <input
             type="text"
@@ -231,6 +240,63 @@ export default {
       currentEntity.value = null
       document.removeEventListener('mousemove', onDrag)
       document.removeEventListener('mouseup', stopDrag)
+    }
+    
+    let draggingRel = null
+    let rotatingRel = null
+    let relDragStart = { x: 0, y: 0 }
+    
+    const startDragRelationship = (relationship, event) => {
+      event.stopPropagation()
+      draggingRel = relationship
+      const rect = canvas.value.getBoundingClientRect()
+      relDragStart = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+      document.addEventListener('mousemove', onDragRelationship)
+      document.addEventListener('mouseup', stopDragRelationship)
+    }
+    
+    const onDragRelationship = (event) => {
+      if (!draggingRel) return
+      const rect = canvas.value.getBoundingClientRect()
+      const dx = (event.clientX - rect.left) - relDragStart.x
+      const dy = (event.clientY - rect.top) - relDragStart.y
+      draggingRel.startX += dx
+      draggingRel.startY += dy
+      draggingRel.endX += dx
+      draggingRel.endY += dy
+      relDragStart = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+    }
+    
+    const stopDragRelationship = () => {
+      draggingRel = null
+      document.removeEventListener('mousemove', onDragRelationship)
+      document.removeEventListener('mouseup', stopDragRelationship)
+    }
+    
+    const startRotateRelationship = (relationship, event) => {
+      event.stopPropagation()
+      rotatingRel = relationship
+      document.addEventListener('mousemove', onRotateRelationship)
+      document.addEventListener('mouseup', stopRotateRelationship)
+    }
+    
+    const onRotateRelationship = (event) => {
+      if (!rotatingRel) return
+      const rect = canvas.value.getBoundingClientRect()
+      const mx = event.clientX - rect.left
+      const my = event.clientY - rect.top
+      const cx = rotatingRel.startX
+      const cy = rotatingRel.startY
+      const len = Math.sqrt((rotatingRel.endX - cx) ** 2 + (rotatingRel.endY - cy) ** 2)
+      const angle = Math.atan2(my - cy, mx - cx)
+      rotatingRel.endX = cx + len * Math.cos(angle)
+      rotatingRel.endY = cy + len * Math.sin(angle)
+    }
+    
+    const stopRotateRelationship = () => {
+      rotatingRel = null
+      document.removeEventListener('mousemove', onRotateRelationship)
+      document.removeEventListener('mouseup', stopRotateRelationship)
     }
     
     const startResize = (event, entity, direction) => {
@@ -479,7 +545,9 @@ export default {
       deleteSelected,
       selectedElement,
       selectedEntityId,
-      selectedRelationshipId
+      selectedRelationshipId,
+      startDragRelationship,
+      startRotateRelationship
     }
   }
 }
