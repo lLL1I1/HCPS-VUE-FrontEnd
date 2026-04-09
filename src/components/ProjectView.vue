@@ -12,7 +12,7 @@
           v-for="diagram in diagramTypes" 
           :key="diagram.type"
           class="diagram-card"
-          @click="selectDiagram(diagram.type)"
+          @click="selectDiagram(diagram)"
         >
           <div class="diagram-icon">{{ diagram.icon }}</div>
           <h4>{{ diagram.name }}</h4>

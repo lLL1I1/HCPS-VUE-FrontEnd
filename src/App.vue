@@ -93,12 +93,12 @@ export default {
       currentView.value = 'project'
     }
     
-    const selectDiagram = (diagramType) => {
-      currentDiagramType.value = diagramType
+    const selectDiagram = (diagramTypeInfo) => {
+      currentDiagramType.value = diagramTypeInfo.type
       currentDiagram.value = {
         id: Date.now(),
-        type: diagramType,
-        name: `${diagramType}图`,
+        type: diagramTypeInfo.type,
+        name: diagramTypeInfo.name,
         elements: [],
         relationships: []
       }
