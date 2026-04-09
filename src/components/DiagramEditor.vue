@@ -119,25 +119,25 @@
           </g>
         </template>
         
-        <!-- Relationship Text Labels - Hide for Entity Ref -->
-        <foreignObject
-          v-for="relationship in diagram.relationships"
-          :key="relationship.id + '-text'"
-          :x="(relationship.startX + relationship.endX) / 2 - 50"
-          :y="(relationship.startY + relationship.endY) / 2 - 25"
-          width="100"
-          height="20"
-          v-show="relationship.type !== 'entity-ref'"
-        >
+        <!-- Relationship Text Labels - Hide for Entity Ref, rotate with line, draggable -->
+        <g v-for="relationship in diagram.relationships" :key="relationship.id + '-text'" v-show="relationship.type !== 'entity-ref'">
+          <foreignObject
+            :x="(relationship.startX + relationship.endX) / 2 - 50"
+            :y="(relationship.startY + relationship.endY) / 2 - 25 + (relationship.textOffsetY || 0)"
+            width="100"
+            height="20"
+            :transform="'rotate(' + (Math.atan2(relationship.endY - relationship.startY, relationship.endX - relationship.startX) * 180 / Math.PI) + ' ' + ((relationship.startX + relationship.endX) / 2) + ' ' + ((relationship.startY + relationship.endY) / 2) + ')'"
+          >
           <input
             type="text"
             v-model="relationship.label"
-            class="relationship-text"
+            class="relationship-text relationship-text-draggable"
             :placeholder="relationshipLabels[relationship.type]"
             @dblclick.stop="$event.target.select()"
-            @mousedown.stop
+            @mousedown.stop="startDragText(relationship, $event)"
           />
         </foreignObject>
+      </g>
       </svg>
     </div>
   </div>
@@ -299,6 +299,31 @@ export default {
       document.removeEventListener('mouseup', stopRotateRelationship)
     }
     
+    let draggingTextRel = null
+    let textDragStartY = 0
+    let textDragStartOffset = 0
+    
+    const startDragText = (relationship, event) => {
+      event.stopPropagation()
+      draggingTextRel = relationship
+      textDragStartY = event.clientY
+      textDragStartOffset = relationship.textOffsetY || 0
+      document.addEventListener('mousemove', onDragText)
+      document.addEventListener('mouseup', stopDragText)
+    }
+    
+    const onDragText = (event) => {
+      if (!draggingTextRel) return
+      const dy = event.clientY - textDragStartY
+      draggingTextRel.textOffsetY = textDragStartOffset + dy
+    }
+    
+    const stopDragText = () => {
+      draggingTextRel = null
+      document.removeEventListener('mousemove', onDragText)
+      document.removeEventListener('mouseup', stopDragText)
+    }
+    
     const startResize = (event, entity, direction) => {
       event.stopPropagation()
       isResizing.value = true
@@ -420,7 +445,8 @@ export default {
         startX: x - 50,
         startY: y,
         endX: x + 50,
-        endY: y
+        endY: y,
+        textOffsetY: 0
       })
     }
     
@@ -547,7 +573,8 @@ export default {
       selectedEntityId,
       selectedRelationshipId,
       startDragRelationship,
-      startRotateRelationship
+      startRotateRelationship,
+      startDragText
     }
   }
 }
@@ -728,6 +755,14 @@ export default {
   pointer-events: auto;
   outline: none;
   padding: 0 4px;
+}
+
+.relationship-text-draggable {
+  cursor: grab;
+}
+
+.relationship-text-draggable:active {
+  cursor: grabbing;
 }
 
 .relationship-text:focus {
