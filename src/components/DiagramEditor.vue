@@ -22,21 +22,47 @@
       <div
         v-for="entity in diagram.elements"
         :key="entity.id"
-        class="entity-node draggable-element"
-        :class="{ 'entity-selected': selectedEntityId === entity.id }"
+        :class="['entity-node', 'draggable-element', 'entity-' + entity.type, { 'entity-selected': selectedEntityId === entity.id }]"
         :style="{ 
           left: entity.x + 'px', 
           top: entity.y + 'px',
           width: entity.width + 'px',
-          height: entity.height + 'px',
-          backgroundColor: entityColors[entity.type]
+          height: entity.height + 'px'
         }"
         @mousedown="handleEntityMouseDown($event, entity)"
         @dblclick="editEntityName(entity)"
       >
-        <span v-if="!entity.editing">{{ entity.name }}</span>
+        <!-- Human - 人型图符 -->
+        <template v-if="entity.type === 'human'">
+          <svg class="human-icon" viewBox="0 0 60 80">
+            <circle cx="30" cy="12" r="10" fill="white" stroke="white" stroke-width="2"/>
+            <line x1="30" y1="22" x2="30" y2="50" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="10" y1="35" x2="50" y2="35" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="30" y1="50" x2="15" y2="75" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="30" y1="50" x2="45" y2="75" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span class="entity-name" v-if="!entity.editing">{{ entity.name }}</span>
+        </template>
+        
+        <!-- Cyber - 粉色圆角矩形，带菱形符号 -->
+        <template v-else-if="entity.type === 'cyber'">
+          <div class="entity-content">
+            <span class="diamond-symbol">◆</span>
+            <span class="entity-name" v-if="!entity.editing">{{ entity.name }}</span>
+          </div>
+        </template>
+        
+        <!-- Physical - 绿色圆角矩形，带菱形符号 -->
+        <template v-else-if="entity.type === 'physical'">
+          <div class="entity-content">
+            <span class="diamond-symbol">◇</span>
+            <span class="entity-name" v-if="!entity.editing">{{ entity.name }}</span>
+          </div>
+        </template>
+        
         <input 
-          v-else
+          v-if="entity.editing"
+          class="entity-input"
           type="text"
           v-model="entity.name"
           @blur="entity.editing = false"
@@ -504,12 +530,79 @@ export default {
   color: white;
   border-radius: 8px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   padding: 10px;
   transition: all 0.2s;
   z-index: 10;
+  box-sizing: border-box;
+}
+
+/* Human - 人型图符 */
+.entity-human {
+  background-color: #e74c3c;
+  width: 100px;
+  height: 100px;
+}
+
+.human-icon {
+  width: 50px;
+  height: 60px;
+  margin-bottom: 2px;
+}
+
+/* Cyber - 粉色圆角矩形 */
+.entity-cyber {
+  background-color: #ffb6c1;
+  color: #333;
+  border-radius: 16px;
+}
+
+/* Physical - 绿色圆角矩形 */
+.entity-physical {
+  background-color: #90ee90;
+  color: #333;
+  border-radius: 16px;
+}
+
+.entity-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.diamond-symbol {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.entity-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.entity-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  padding: 0 5px;
+  box-sizing: border-box;
+}
+
+.entity-cyber .entity-input,
+.entity-physical .entity-input {
+  color: #333;
+}
+
+.entity-human .entity-input {
+  color: white;
 }
 
 .entity-selected {

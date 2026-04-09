@@ -167,6 +167,22 @@ export default {
   font-size: 1.1rem;
 }
 
+.entity-element {
+  padding: 15px;
+  margin-bottom: 10px;
+  color: white;
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.entity-element:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
 .relationship-item {
   display: flex;
   align-items: center;
