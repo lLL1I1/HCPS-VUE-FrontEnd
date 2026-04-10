@@ -121,24 +121,32 @@
         </template>
         
         <!-- Relationship Text Labels - Hide for Entity Ref -->
-        <foreignObject
+        <g
           v-for="relationship in diagram.relationships"
           :key="relationship.id + '-text'"
-          :x="(relationship.startX + relationship.endX) / 2 - 50"
-          :y="(relationship.startY + relationship.endY) / 2 - 25"
-          width="100"
-          height="20"
           v-show="relationship.type !== 'entity-ref'"
         >
-          <input
-            type="text"
-            v-model="relationship.label"
-            class="relationship-text"
-            :placeholder="relationshipLabels[relationship.type]"
-            @dblclick.stop="$event.target.select()"
-            @mousedown.stop
-          />
-        </foreignObject>
+          <foreignObject
+            :x="(relationship.startX + relationship.endX) / 2 - 50"
+            :y="(relationship.startY + relationship.endY) / 2 + (relationship.textOffsetY || -25)"
+            width="100"
+            height="50"
+          >
+            <div
+              class="relationship-text-container"
+              :style="{ transform: `rotate(${getTextAngle(relationship)}deg)`, transformOrigin: 'center center' }"
+            >
+              <input
+                type="text"
+                v-model="relationship.label"
+                class="relationship-text"
+                :placeholder="relationshipLabels[relationship.type]"
+                @mousedown.stop="startDragText(relationship, $event)"
+                @dblclick.stop="$event.target.select()"
+              />
+            </div>
+          </foreignObject>
+        </g>
       </svg>
     </div>
   </div>
@@ -252,6 +260,8 @@ export default {
     
     let draggingRel = null
     let rotatingRel = null
+    let draggingTextRel = null
+    let textDragStartY = 0
     let relDragStart = { x: 0, y: 0 }
     
     const startDragRelationship = (relationship, event) => {
@@ -281,6 +291,26 @@ export default {
       document.removeEventListener('mouseup', stopDragRelationship)
     }
     
+    const startDragText = (relationship, event) => {
+      event.stopPropagation()
+      draggingTextRel = relationship
+      textDragStartY = event.clientY - (relationship.textOffsetY || -25)
+      document.addEventListener('mousemove', onDragText)
+      document.addEventListener('mouseup', stopDragText)
+    }
+    
+    const onDragText = (event) => {
+      if (!draggingTextRel) return
+      const newOffsetY = event.clientY - textDragStartY
+      draggingTextRel.textOffsetY = newOffsetY
+    }
+    
+    const stopDragText = () => {
+      draggingTextRel = null
+      document.removeEventListener('mousemove', onDragText)
+      document.removeEventListener('mouseup', stopDragText)
+    }
+    
     const startRotateRelationship = (relationship, event) => {
       event.stopPropagation()
       rotatingRel = relationship
@@ -305,6 +335,16 @@ export default {
       rotatingRel = null
       document.removeEventListener('mousemove', onRotateRelationship)
       document.removeEventListener('mouseup', stopRotateRelationship)
+    }
+    
+    const getTextAngle = (relationship) => {
+      const dx = relationship.endX - relationship.startX
+      const dy = relationship.endY - relationship.startY
+      let angle = Math.atan2(dy, dx) * 180 / Math.PI
+      if (angle > 90 || angle < -90) {
+        angle += 180
+      }
+      return angle
     }
     
     const startResize = (event, entity, direction) => {
@@ -428,7 +468,8 @@ export default {
         startX: x - 50,
         startY: y,
         endX: x + 50,
-        endY: y
+        endY: y,
+        textOffsetY: -25
       })
     }
     
@@ -555,6 +596,7 @@ export default {
       onDrop,
       selectRelationship,
       handleRelationshipDoubleClick,
+      getTextAngle,
       handleCanvasClick,
       deselectAll,
       saveDiagram,
@@ -564,6 +606,7 @@ export default {
       selectedEntityId,
       selectedRelationshipId,
       startDragRelationship,
+      startDragText,
       startRotateRelationship
     }
   }
@@ -745,6 +788,13 @@ export default {
   pointer-events: auto;
   outline: none;
   padding: 0 4px;
+}
+
+.relationship-text-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 20px;
 }
 
 .relationship-text:focus {
