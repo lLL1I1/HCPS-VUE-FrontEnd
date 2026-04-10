@@ -131,6 +131,7 @@
             :y="(relationship.startY + relationship.endY) / 2 + (relationship.textOffsetY || -25)"
             width="100"
             height="50"
+            :style="{ pointerEvents: (relationship.textOffsetY || -25) < 0 ? 'none' : 'auto' }"
           >
             <div
               class="relationship-text-container"
