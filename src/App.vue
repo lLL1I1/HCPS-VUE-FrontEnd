@@ -21,6 +21,7 @@
         v-if="currentView === 'project' && currentProject"
         :project="currentProject"
         @select-diagram="selectDiagram"
+        @update-project="handleUpdateProject"
       />
       
       <DiagramEditor 
@@ -101,6 +102,14 @@ export default {
       }
     }
     
+    const handleUpdateProject = (updatedProject) => {
+      const index = projects.findIndex(p => p.id === updatedProject.id)
+      if (index !== -1) {
+        projects[index] = updatedProject
+        currentProject.value = updatedProject
+      }
+    }
+    
     const selectProject = (project) => {
       currentProject.value = project
       currentView.value = 'project'
@@ -161,6 +170,7 @@ export default {
       projects,
       createProject,
       deleteProject,
+      handleUpdateProject,
       selectProject,
       selectDiagram,
       backToProject,

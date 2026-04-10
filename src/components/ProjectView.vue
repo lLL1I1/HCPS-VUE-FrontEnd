@@ -1,7 +1,16 @@
 <template>
   <div class="project-view">
     <div class="project-header">
-      <h2>{{ project.name }}</h2>
+      <h2 v-if="!editingName" @dblclick="startEditName">{{ project.name }}</h2>
+      <input
+        v-else
+        ref="nameInput"
+        v-model="editedName"
+        class="name-input"
+        @blur="saveName"
+        @keyup.enter="saveName"
+        @keyup.escape="cancelEdit"
+      />
       <p>创建时间: {{ formatDate(project.createdAt) }}</p>
     </div>
     
@@ -24,7 +33,7 @@
 </template>
 
 <script>
-import { inject } from 'vue'
+import { inject, ref, nextTick } from 'vue'
 
 export default {
   name: 'ProjectView',
@@ -34,7 +43,7 @@ export default {
       required: true
     }
   },
-  emits: ['select-diagram'],
+  emits: ['select-diagram', 'update-project'],
   setup(props, { emit }) {
     const diagramTypes = [
       { type: 'collaboration', name: '协作图', icon: '👥', description: '展示系统组件之间的协作关系' },
@@ -43,8 +52,35 @@ export default {
       { type: 'human', name: '人类组件图', icon: '👤', description: '描述人类参与者和他们的角色' },
       { type: 'software', name: '智能软件组件图', icon: '💻', description: '展示智能软件组件及其关系' },
       { type: 'physical', name: '物理组件图', icon: '🔧', description: '描述物理硬件组件和连接' },
-      { type: 'security', name: '安全需求图', icon: '🔒', description: '定义安全需求和防护措施' }
+      { type: 'security', name: '安全需求图', icon: '🔒', description: '定义安全需求和防护措施' },
+      { type: 'requirement', name: '需求分析与推导', icon: '📋', description: '需求分析与推导过程' },
+      { type: 'risk', name: '安全需求与风险分析', icon: '⚠️', description: '安全需求与风险分析' }
     ]
+    
+    const editingName = ref(false)
+    const editedName = ref('')
+    const nameInput = ref(null)
+    
+    const startEditName = async () => {
+      editingName.value = true
+      editedName.value = props.project.name
+      await nextTick()
+      if (nameInput.value) {
+        nameInput.value.focus()
+        nameInput.value.select()
+      }
+    }
+    
+    const saveName = () => {
+      if (editedName.value.trim() && editedName.value !== props.project.name) {
+        emit('update-project', { ...props.project, name: editedName.value.trim() })
+      }
+      editingName.value = false
+    }
+    
+    const cancelEdit = () => {
+      editingName.value = false
+    }
     
     const selectDiagram = (diagramType) => {
       emit('select-diagram', diagramType)
@@ -57,7 +93,13 @@ export default {
     return {
       diagramTypes,
       selectDiagram,
-      formatDate
+      formatDate,
+      editingName,
+      editedName,
+      nameInput,
+      startEditName,
+      saveName,
+      cancelEdit
     }
   }
 }
@@ -79,6 +121,23 @@ export default {
   color: #2c3e50;
   font-size: 2rem;
   margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.project-header h2:hover {
+  color: #3498db;
+}
+
+.name-input {
+  font-size: 2rem;
+  color: #2c3e50;
+  border: 2px solid #3498db;
+  border-radius: 8px;
+  padding: 5px 15px;
+  text-align: center;
+  outline: none;
+  width: auto;
+  max-width: 80%;
 }
 
 .project-header p {
