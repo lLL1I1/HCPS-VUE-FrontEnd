@@ -30,7 +30,7 @@
           height: entity.height + 'px'
         }"
         @mousedown="handleEntityMouseDown($event, entity)"
-        @dblclick="editEntityName(entity)"
+        @dblclick="handleEntityDoubleClick(entity)"
       >
         <!-- Human - 人型图符 -->
         <template v-if="entity.type === 'human'">
@@ -108,6 +108,7 @@
           :stroke-dasharray="relationship.type === 'independent-flow' || relationship.type === 'support-flow' ? '5,5' : ''"
           :marker-end="relationship.type === 'entity-ref' ? '' : 'url(#arrowhead-' + relationship.type + ')'"
           @click.stop="selectRelationship(relationship, $event)"
+          @dblclick.stop="handleRelationshipDoubleClick(relationship)"
           style="vector-effect: non-scaling-stroke;"
         />
         
@@ -158,7 +159,7 @@ export default {
       required: true
     }
   },
-  emits: ['back-to-project', 'select-element'],
+  emits: ['back-to-project', 'select-element', 'open-properties'],
   setup(props, { emit }) {
     const canvas = ref(null)
     const entityInput = ref(null)
@@ -214,6 +215,12 @@ export default {
       } else {
         startDrag(event, entity)
       }
+    }
+    
+    const handleEntityDoubleClick = (entity) => {
+      event.stopPropagation()
+      selectedElement.value = { type: 'entity', data: entity }
+      emit('open-properties', selectedElement.value)
     }
     
     const startDrag = (event, entity) => {
@@ -479,6 +486,12 @@ export default {
       emit('select-element', selectedElement.value)
     }
     
+    const handleRelationshipDoubleClick = (relationship) => {
+      event.stopPropagation()
+      selectedElement.value = { type: 'relationship', data: relationship }
+      emit('open-properties', selectedElement.value)
+    }
+    
     const handleCanvasClick = (event) => {
       // 只有点击空白区域时才取消选中
       if (event.target === canvas.value || event.target.tagName === 'svg') {
@@ -536,10 +549,12 @@ export default {
       relationshipColors,
       relationshipLabels,
       handleEntityMouseDown,
+      handleEntityDoubleClick,
       startResize,
       editEntityName,
       onDrop,
       selectRelationship,
+      handleRelationshipDoubleClick,
       handleCanvasClick,
       deselectAll,
       saveDiagram,

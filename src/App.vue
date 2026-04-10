@@ -29,6 +29,7 @@
         :diagram-type="currentDiagramType"
         @back-to-project="backToProject"
         @select-element="handleSelectElement"
+        @open-properties="handleOpenProperties"
       />
     </div>
     
@@ -38,10 +39,10 @@
     />
     
     <PropertiesPanel
-      v-if="currentView === 'diagram' && selectedElement"
+      v-if="currentView === 'diagram' && showPropertiesPanel"
       :element="selectedElement"
       @update-element="handleUpdateElement"
-      @close="selectedElement = null"
+      @close="showPropertiesPanel = false"
     />
   </div>
 </template>
@@ -71,6 +72,7 @@ export default {
     const currentDiagram = ref(null)
     const currentDiagramType = ref('')
     const selectedElement = ref(null)
+    const showPropertiesPanel = ref(false)
     
     const projects = reactive([
       { id: 1, name: '示例项目1', createdAt: new Date() },
@@ -127,8 +129,26 @@ export default {
       selectedElement.value = element
     }
     
+    const handleOpenProperties = (element) => {
+      selectedElement.value = element
+      showPropertiesPanel.value = true
+    }
+    
     const handleUpdateElement = (updatedElement) => {
       selectedElement.value = updatedElement
+      if (!currentDiagram.value) return
+
+      if (updatedElement.type === 'entity') {
+        const entity = currentDiagram.value.elements.find(e => e.id === updatedElement.data.id)
+        if (entity) {
+          Object.assign(entity, updatedElement.data)
+        }
+      } else if (updatedElement.type === 'relationship') {
+        const relationship = currentDiagram.value.relationships.find(r => r.id === updatedElement.data.id)
+        if (relationship) {
+          Object.assign(relationship, updatedElement.data)
+        }
+      }
     }
     
     return {
@@ -137,6 +157,7 @@ export default {
       currentDiagram,
       currentDiagramType,
       selectedElement,
+      showPropertiesPanel,
       projects,
       createProject,
       deleteProject,
@@ -144,6 +165,7 @@ export default {
       selectDiagram,
       backToProject,
       handleSelectElement,
+      handleOpenProperties,
       handleUpdateElement
     }
   }
