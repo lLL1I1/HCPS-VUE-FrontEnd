@@ -28,12 +28,20 @@
         :diagram="currentDiagram"
         :diagram-type="currentDiagramType"
         @back-to-project="backToProject"
+        @select-element="handleSelectElement"
       />
     </div>
     
     <ElementsPanel 
       v-if="currentView === 'diagram'"
       :diagram-type="currentDiagramType"
+    />
+    
+    <PropertiesPanel
+      v-if="currentView === 'diagram' && selectedElement"
+      :element="selectedElement"
+      @update-element="handleUpdateElement"
+      @close="selectedElement = null"
     />
   </div>
 </template>
@@ -45,6 +53,7 @@ import HomeView from './components/HomeView.vue'
 import ProjectView from './components/ProjectView.vue'
 import DiagramEditor from './components/DiagramEditor.vue'
 import ElementsPanel from './components/ElementsPanel.vue'
+import PropertiesPanel from './components/PropertiesPanel.vue'
 
 export default {
   name: 'App',
@@ -53,13 +62,15 @@ export default {
     HomeView,
     ProjectView,
     DiagramEditor,
-    ElementsPanel
+    ElementsPanel,
+    PropertiesPanel
   },
   setup() {
     const currentView = ref('home')
     const currentProject = ref(null)
     const currentDiagram = ref(null)
     const currentDiagramType = ref('')
+    const selectedElement = ref(null)
     
     const projects = reactive([
       { id: 1, name: '示例项目1', createdAt: new Date() },
@@ -109,6 +120,15 @@ export default {
       currentView.value = 'project'
       currentDiagram.value = null
       currentDiagramType.value = ''
+      selectedElement.value = null
+    }
+    
+    const handleSelectElement = (element) => {
+      selectedElement.value = element
+    }
+    
+    const handleUpdateElement = (updatedElement) => {
+      selectedElement.value = updatedElement
     }
     
     return {
@@ -116,12 +136,15 @@ export default {
       currentProject,
       currentDiagram,
       currentDiagramType,
+      selectedElement,
       projects,
       createProject,
       deleteProject,
       selectProject,
       selectDiagram,
-      backToProject
+      backToProject,
+      handleSelectElement,
+      handleUpdateElement
     }
   }
 }
