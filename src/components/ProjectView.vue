@@ -46,15 +46,15 @@ export default {
   emits: ['select-diagram', 'update-project'],
   setup(props, { emit }) {
     const diagramTypes = [
-      { type: 'collaboration', name: '协作图', icon: '👥', description: '展示系统组件之间的协作关系' },
-      { type: 'problem', name: '问题图', icon: '❓', description: '识别和分析系统面临的问题' },
+      { type: 'risk', name: '元模型管理', icon: '🧬', description: '元模型管理' },
+      { type: 'requirement', name: '需求推导与风险分析', icon: '📋', description: '需求分析与推导过程' },
       { type: 'goal', name: '目标图', icon: '🎯', description: '定义系统的目标和需求' },
+      { type: 'problem', name: '问题图', icon: '❓', description: '识别和分析系统面临的问题' },
       { type: 'human', name: '人类组件图', icon: '👤', description: '描述人类参与者和他们的角色' },
       { type: 'software', name: '智能软件组件图', icon: '💻', description: '展示智能软件组件及其关系' },
       { type: 'physical', name: '物理组件图', icon: '🔧', description: '描述物理硬件组件和连接' },
       { type: 'security', name: '安全需求图', icon: '🔒', description: '定义安全需求和防护措施' },
-      { type: 'requirement', name: '需求分析与推导', icon: '📋', description: '需求分析与推导过程' },
-      { type: 'risk', name: '安全需求与风险分析', icon: '⚠️', description: '安全需求与风险分析' }
+      { type: 'collaboration', name: '协作图', icon: '👥', description: '展示系统组件之间的协作关系' }
     ]
     
     const editingName = ref(false)

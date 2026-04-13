@@ -60,8 +60,132 @@
           </div>
         </template>
         
+        <!-- Behavior - 行为属性层，矩形框内有一条线分隔名称和属性 -->
+        <template v-else-if="entity.type === 'behavior'">
+          <div class="behavior-content">
+            <div 
+              v-if="!entity.editingName"
+              class="behavior-name"
+              @dblclick.stop="editBehaviorField('name', entity)"
+            >
+              {{ entity.name }}
+            </div>
+            <input
+              v-if="entity.editingName"
+              class="behavior-input"
+              type="text"
+              v-model="entity.name"
+              @blur="entity.editingName = false"
+              @keyup.enter="entity.editingName = false"
+              @keyup.escape="entity.editingName = false"
+              ref="behaviorNameInput"
+            />
+            <div 
+              v-if="!entity.editingProperties"
+              class="behavior-properties"
+              @dblclick.stop="editBehaviorField('properties', entity)"
+            >
+              {{ entity.properties || '属性' }}
+            </div>
+            <input
+              v-if="entity.editingProperties"
+              class="behavior-input"
+              type="text"
+              v-model="entity.properties"
+              @blur="entity.editingProperties = false"
+              @keyup.enter="entity.editingProperties = false"
+              @keyup.escape="entity.editingProperties = false"
+              ref="behaviorPropertiesInput"
+            />
+            <div class="behavior-separator"></div>
+          </div>
+        </template>
+        
+        <!-- Physical System - 物理系统，大矩形框容器 -->
+        <template v-else-if="entity.type === 'physical-system'">
+          <div class="physical-system-content">
+            <div class="physical-system-header">
+              <span class="diamond-symbol">◇</span>
+              <span class="entity-name">{{ entity.name }}</span>
+            </div>
+          </div>
+          <div class="physical-system-container" :style="{ width: entity.width + 'px', height: (entity.height - 40) + 'px' }">
+            <!-- Render child elements inside physical system -->
+            <div
+              v-for="child in getChildElements(entity.id)"
+              :key="child.id"
+              :class="['entity-node', 'draggable-element', 'entity-' + child.type, { 'entity-selected': selectedEntityId === child.id }]"
+              :style="{ 
+                left: child.x + 'px', 
+                top: child.y + 'px',
+                width: child.width + 'px',
+                height: child.height + 'px'
+              }"
+              @mousedown="handleEntityMouseDown($event, child)"
+              @dblclick="handleEntityDoubleClick(child)"
+            >
+              <!-- Physical Component -->
+              <template v-if="child.type === 'physical-component'">
+                <div class="entity-content">
+                  <span class="diamond-symbol">◇</span>
+                  <span class="entity-name" v-if="!child.editing">{{ child.name }}</span>
+                  <input 
+                    v-if="child.editing"
+                    class="entity-input"
+                    type="text"
+                    v-model="child.name"
+                    @blur="child.editing = false"
+                    @keyup.enter="child.editing = false"
+                    @keyup.escape="child.editing = false"
+                  />
+                </div>
+              </template>
+              <!-- Info Service - Triangle -->
+              <template v-else-if="child.type === 'info-service'">
+                <svg class="triangle-icon" viewBox="0 0 60 60">
+                  <polygon points="30,5 55,55 5,55" fill="white" stroke="white" stroke-width="1"/>
+                </svg>
+                <span class="entity-name triangle-name" v-if="!child.editing">{{ child.name }}</span>
+                <input 
+                  v-if="child.editing"
+                  class="entity-input triangle-input"
+                  type="text"
+                  v-model="child.name"
+                  @blur="child.editing = false"
+                  @keyup.enter="child.editing = false"
+                  @keyup.escape="child.editing = false"
+                />
+              </template>
+            </div>
+          </div>
+          <input 
+            v-if="entity.editing"
+            class="system-name-input"
+            type="text"
+            v-model="entity.name"
+            @blur="entity.editing = false"
+            @keyup.enter="entity.editing = false"
+            @keyup.escape="entity.editing = false"
+          />
+        </template>
+        
+        <!-- Process Entity - 过程实体，浅灰色矩形，分隔名称和属性 -->
+        <template v-else-if="entity.type === 'process-entity'">
+          <div class="process-entity-content">
+            <div class="process-entity-name">{{ entity.name }}</div>
+            <div class="process-entity-separator"></div>
+            <div class="process-entity-properties">
+              <div v-for="(prop, index) in (entity.properties || [])" :key="index" class="property-item">
+                <span class="property-diamond" :class="prop.type === 'static' ? 'static' : 'dynamic'">◇</span>
+                <span class="property-text">{{ prop.name }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="resize-handle" @mousedown.stop="startResize($event, entity, 'se')"></div>
+        </template>
+        
         <input 
-          v-if="entity.editing"
+          v-if="entity.editing && entity.type !== 'behavior' && entity.type !== 'physical-system'"
           class="entity-input"
           type="text"
           v-model="entity.name"
@@ -71,8 +195,8 @@
           ref="entityInput"
         />
         
-        <!-- Resize handles -->
-        <div class="resize-handle" @mousedown.stop="startResize($event, entity, 'se')"></div>
+        <!-- Resize handles (not for physical-system as it has special handling) -->
+        <div v-if="entity.type !== 'physical-system' && entity.type !== 'process-entity'" class="resize-handle" @mousedown.stop="startResize($event, entity, 'se')"></div>
       </div>
       
       <!-- Relationship Lines -->
@@ -94,6 +218,9 @@
             <line x1="1" y1="1" x2="6" y2="3" stroke="#e67e22" stroke-width="1.5" />
             <line x1="1" y1="5" x2="6" y2="3" stroke="#e67e22" stroke-width="1.5" />
           </marker>
+          <marker id="arrowhead-internal-connection" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+            <path d="M0,0 L10,4 L0,8 L2,4 Z" fill="#2c3e50" />
+          </marker>
         </defs>
         
         <line
@@ -105,8 +232,8 @@
           :y2="relationship.endY"
           :stroke="relationshipColors[relationship.type]"
           :stroke-width="selectedRelationshipId === relationship.id ? 4 : 2"
-          :stroke-dasharray="relationship.type === 'independent-flow' || relationship.type === 'support-flow' ? '5,5' : ''"
-          :marker-end="relationship.type === 'entity-ref' ? '' : 'url(#arrowhead-' + relationship.type + ')'"
+          :stroke-dasharray="getDashArray(relationship.type)"
+          :marker-end="getMarkerEnd(relationship.type)"
           @click.stop="selectRelationship(relationship, $event)"
           @dblclick.stop="handleRelationshipDoubleClick(relationship)"
           style="vector-effect: non-scaling-stroke;"
@@ -172,6 +299,8 @@ export default {
   setup(props, { emit }) {
     const canvas = ref(null)
     const entityInput = ref(null)
+    const behaviorNameInput = ref(null)
+    const behaviorPropertiesInput = ref(null)
     const isDragging = ref(false)
     const isResizing = ref(false)
     const isCreatingRelationship = ref(false)
@@ -195,7 +324,10 @@ export default {
       'sync-flow': '#3498db',
       'async-flow': '#e67e22',
       'independent-flow': '#3498db',
-      'support-flow': '#e67e22'
+      'support-flow': '#e67e22',
+      'behavior-link': '#2c3e50',
+      'system-process-link': '#2c3e50',
+      'internal-connection': '#2c3e50'
     }
     
     const relationshipLabels = {
@@ -203,7 +335,10 @@ export default {
       'sync-flow': '同步信息流',
       'async-flow': '同时信息流',
       'independent-flow': '独立信息流',
-      'support-flow': '支持信息流'
+      'support-flow': '支持信息流',
+      'behavior-link': '行为连接',
+      'system-process-link': '系统 - 过程连接',
+      'internal-connection': '内部连接'
     }
     
     const handleEntityMouseDown = (event, entity) => {
@@ -228,8 +363,22 @@ export default {
     
     const handleEntityDoubleClick = (entity) => {
       event.stopPropagation()
-      selectedElement.value = { type: 'entity', data: entity }
-      emit('open-properties', selectedElement.value)
+      if (entity.type === 'behavior') {
+        editBehaviorField('name', entity)
+      } else {
+        selectedElement.value = { type: 'entity', data: entity }
+        emit('open-properties', selectedElement.value)
+      }
+    }
+    
+    const editBehaviorField = (field, entity) => {
+      if (field === 'name') {
+        entity.editingName = true
+        entity.editingProperties = false
+      } else if (field === 'properties') {
+        entity.editingProperties = true
+        entity.editingName = false
+      }
     }
     
     const startDrag = (event, entity) => {
@@ -338,6 +487,10 @@ export default {
       document.removeEventListener('mouseup', stopRotateRelationship)
     }
     
+    const getChildElements = (parentId) => {
+      return props.diagram.elements.filter(e => e.parentId === parentId)
+    }
+    
     const getTextAngle = (relationship) => {
       const dx = relationship.endX - relationship.startX
       const dy = relationship.endY - relationship.startY
@@ -346,6 +499,26 @@ export default {
         angle += 180
       }
       return angle
+    }
+    
+    const getDashArray = (type) => {
+      if (type === 'independent-flow' || type === 'support-flow') {
+        return '5,5'
+      }
+      if (type === 'behavior-link') {
+        return '8,4'
+      }
+      if (type === 'system-process-link') {
+        return '8,4'
+      }
+      return ''
+    }
+    
+    const getMarkerEnd = (type) => {
+      if (type === 'entity-ref' || type === 'behavior-link' || type === 'system-process-link') {
+        return ''
+      }
+      return 'url(#arrowhead-' + type + ')'
     }
     
     const startResize = (event, entity, direction) => {
@@ -392,18 +565,62 @@ export default {
       if (data) {
         const elementData = JSON.parse(data)
         const rect = canvas.value.getBoundingClientRect()
+        const x = event.clientX - rect.left
+        const y = event.clientY - rect.top
         
         if (elementData.type === 'entity') {
-          props.diagram.elements.push({
+          const isBehavior = elementData.entityType === 'behavior'
+          const isPhysicalSystem = elementData.entityType === 'physical-system'
+          const isPhysicalComponent = elementData.entityType === 'physical-component'
+          const isInfoService = elementData.entityType === 'info-service'
+          const isProcessEntity = elementData.entityType === 'process-entity'
+          
+          // 检查是否拖到物理系统内部
+          let parentId = null
+          let relativeX = x
+          let relativeY = y
+          
+          if (props.diagramType === 'physical') {
+            // 查找鼠标位置下的物理系统
+            const targetSystem = props.diagram.elements.find(e => 
+              e.type === 'physical-system' &&
+              x >= e.x && x <= e.x + e.width &&
+              y >= e.y && y <= e.y + e.height
+            )
+            
+            // 物理组件和信息服务必须在物理系统内部
+            if (isPhysicalComponent || isInfoService) {
+              if (targetSystem) {
+                parentId = targetSystem.id
+                relativeX = x - targetSystem.x
+                relativeY = y - targetSystem.y
+              } else {
+                alert('请将物理组件和信息服务拖拽到物理系统内部')
+                return
+              }
+            }
+            
+            // 过程实体必须在物理系统外部
+            if (isProcessEntity && targetSystem) {
+              alert('请将过程实体拖拽到物理系统外部')
+              return
+            }
+          }
+          
+          const newEntity = {
             id: Date.now(),
             type: elementData.entityType,
             name: elementData.name,
-            x: event.clientX - rect.left - 60,
-            y: event.clientY - rect.top - 30,
-            width: 120,
-            height: 60,
-            editing: false
-          })
+            properties: elementData.properties || [],
+            x: isPhysicalSystem ? x - 150 : (parentId ? relativeX - 60 : x - 60),
+            y: isPhysicalSystem ? y - 40 : (parentId ? relativeY - 30 : y - 30),
+            width: isPhysicalSystem ? 400 : (isProcessEntity ? 180 : 120),
+            height: isPhysicalSystem ? 300 : (isProcessEntity ? 200 : 60),
+            editing: false,
+            parentId: parentId
+          }
+          
+          props.diagram.elements.push(newEntity)
         } else if (elementData.type === 'relationship') {
           if (elementData.relationshipType === 'entity-ref') {
             alert(`请先选择两个实体来创建${elementData.name}关系。先点击第一个实体，再点击第二个实体。`)
@@ -587,17 +804,23 @@ export default {
     return {
       canvas,
       entityInput,
+      behaviorNameInput,
+      behaviorPropertiesInput,
       entityColors,
       relationshipColors,
       relationshipLabels,
       handleEntityMouseDown,
       handleEntityDoubleClick,
+      editBehaviorField,
+      getChildElements,
       startResize,
       editEntityName,
       onDrop,
       selectRelationship,
       handleRelationshipDoubleClick,
       getTextAngle,
+      getDashArray,
+      getMarkerEnd,
       handleCanvasClick,
       deselectAll,
       saveDiagram,
@@ -694,6 +917,233 @@ export default {
   background-color: #90ee90;
   color: #333;
   border-radius: 16px;
+}
+
+/* Physical System - 物理系统容器 */
+.entity-physical-system {
+  background-color: transparent;
+  border: 3px solid #2c3e50;
+  border-radius: 4px;
+  padding: 0;
+  position: relative;
+}
+
+.physical-system-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background-color: #f8f9fa;
+  border-bottom: 2px solid #2c3e50;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.physical-system-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+.physical-system-container {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+}
+
+.system-name-input {
+  position: absolute;
+  top: 8px;
+  left: 40px;
+  border: 1px dashed #3498db;
+  background: transparent;
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+}
+
+/* Physical Component - 物理组件 */
+.entity-physical-component {
+  background-color: #90ee90;
+  color: #333;
+  border-radius: 4px;
+  border: 1px solid #2c3e50;
+}
+
+.entity-physical-component .entity-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.entity-physical-component .diamond-symbol {
+  font-size: 14px;
+  color: #2c3e50;
+}
+
+/* Info Service - 信息服务（三角形） */
+.entity-info-service {
+  background-color: transparent;
+  color: #333;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.triangle-icon {
+  width: 50px;
+  height: 50px;
+  margin-bottom: 4px;
+}
+
+.triangle-name {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  color: #2c3e50;
+}
+
+.triangle-input {
+  width: 80%;
+  border: 1px dashed #3498db;
+  background: transparent;
+  text-align: center;
+  font-size: 12px;
+  outline: none;
+}
+
+/* Process Entity - 过程实体 */
+.entity-process-entity {
+  background-color: #d3d3d3;
+  color: #333;
+  border-radius: 4px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.process-entity-content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.process-entity-name {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 10px;
+  text-align: center;
+  color: #2c3e50;
+  border-bottom: 1px solid #2c3e50;
+}
+
+.process-entity-separator {
+  height: 1px;
+  background-color: #2c3e50;
+  margin: 4px 0;
+}
+
+.process-entity-properties {
+  flex: 1;
+  padding: 8px 10px;
+  overflow-y: auto;
+}
+
+.property-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.property-diamond {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.property-diamond.static {
+  color: #0066cc;
+}
+
+.property-diamond.dynamic {
+  color: #800080;
+}
+
+.property-text {
+  color: #333;
+}
+
+/* Behavior - 行为属性层，矩形框 */
+.entity-behavior {
+  background-color: #f39c12;
+  color: #333;
+  border-radius: 4px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.behavior-content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.behavior-name {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 10px 4px 10px;
+  text-align: center;
+  color: #2c3e50;
+}
+
+.behavior-properties {
+  font-size: 12px;
+  padding: 4px 10px 8px 10px;
+  text-align: center;
+  color: #555;
+  flex: 1;
+}
+
+.behavior-separator {
+  position: absolute;
+  top: 35%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: #2c3e50;
+}
+
+.behavior-name:hover,
+.behavior-properties:hover {
+  background-color: rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+}
+
+.behavior-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-size: 13px;
+  outline: none;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px dashed #3498db;
+  margin: 2px 0;
 }
 
 .entity-content {

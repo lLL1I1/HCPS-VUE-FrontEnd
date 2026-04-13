@@ -25,7 +25,17 @@
       />
       
       <DiagramEditor 
-        v-if="currentView === 'diagram' && currentDiagram"
+        v-if="currentView === 'diagram' && currentDiagram && currentDiagramType !== 'requirement' && currentDiagramType !== 'risk'"
+        :diagram="currentDiagram"
+        :diagram-type="currentDiagramType"
+        @back-to-project="backToProject"
+        @select-element="handleSelectElement"
+        @open-properties="handleOpenProperties"
+      />
+      
+      <RequirementRiskEditor 
+        v-if="currentView === 'diagram' && currentDiagram && (currentDiagramType === 'requirement' || currentDiagramType === 'risk')"
+        ref="requirementRiskEditor"
         :diagram="currentDiagram"
         :diagram-type="currentDiagramType"
         @back-to-project="backToProject"
@@ -35,12 +45,18 @@
     </div>
     
     <ElementsPanel 
-      v-if="currentView === 'diagram'"
+      v-if="currentView === 'diagram' && currentDiagramType !== 'requirement' && currentDiagramType !== 'risk'"
       :diagram-type="currentDiagramType"
     />
     
+    <RequirementRiskPanel 
+      v-if="currentView === 'diagram' && (currentDiagramType === 'requirement' || currentDiagramType === 'risk')"
+      :diagram-type="currentDiagramType"
+      @switch-mode="handleSwitchMode"
+    />
+    
     <PropertiesPanel
-      v-if="currentView === 'diagram' && showPropertiesPanel"
+      v-if="currentView === 'diagram' && showPropertiesPanel && currentDiagramType !== 'requirement' && currentDiagramType !== 'risk'"
       :element="selectedElement"
       @update-element="handleUpdateElement"
       @close="showPropertiesPanel = false"
@@ -56,6 +72,8 @@ import ProjectView from './components/ProjectView.vue'
 import DiagramEditor from './components/DiagramEditor.vue'
 import ElementsPanel from './components/ElementsPanel.vue'
 import PropertiesPanel from './components/PropertiesPanel.vue'
+import RequirementRiskEditor from './components/RequirementRiskEditor.vue'
+import RequirementRiskPanel from './components/RequirementRiskPanel.vue'
 
 export default {
   name: 'App',
@@ -65,7 +83,9 @@ export default {
     ProjectView,
     DiagramEditor,
     ElementsPanel,
-    PropertiesPanel
+    PropertiesPanel,
+    RequirementRiskEditor,
+    RequirementRiskPanel
   },
   setup() {
     const currentView = ref('home')
@@ -117,12 +137,25 @@ export default {
     
     const selectDiagram = (diagramTypeInfo) => {
       currentDiagramType.value = diagramTypeInfo.type
-      currentDiagram.value = {
+      const baseData = {
         id: Date.now(),
         type: diagramTypeInfo.type,
-        name: diagramTypeInfo.name,
-        elements: [],
-        relationships: []
+        name: diagramTypeInfo.name
+      }
+      
+      // 为需求推导和风险分析图添加特殊的数据结构
+      if (diagramTypeInfo.type === 'requirement' || diagramTypeInfo.type === 'risk') {
+        currentDiagram.value = {
+          ...baseData,
+          flowBoxes: [],
+          stepArrows: []
+        }
+      } else {
+        currentDiagram.value = {
+          ...baseData,
+          elements: [],
+          relationships: []
+        }
       }
       currentView.value = 'diagram'
     }
@@ -160,6 +193,12 @@ export default {
       }
     }
     
+    const handleSwitchMode = (mode) => {
+      if (requirementRiskEditor.value) {
+        requirementRiskEditor.value.setMode(mode)
+      }
+    }
+    
     return {
       currentView,
       currentProject,
@@ -176,7 +215,8 @@ export default {
       backToProject,
       handleSelectElement,
       handleOpenProperties,
-      handleUpdateElement
+      handleUpdateElement,
+      handleSwitchMode
     }
   }
 }

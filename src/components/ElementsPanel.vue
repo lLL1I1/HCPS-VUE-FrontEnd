@@ -2,8 +2,112 @@
   <div class="elements-panel">
     <h3>建模元素</h3>
     
-    <!-- Entity Elements -->
-    <div class="elements-section">
+    <!-- Human Component Diagram Elements -->
+    <div v-if="diagramType === 'human'" class="elements-section">
+      <h4>实体元素</h4>
+      <div 
+        class="entity-element"
+        draggable="true"
+        @dragstart="onDragStart($event, { type: 'entity', entityType: 'human', name: 'Human' })"
+        style="background-color: #e74c3c;"
+      >
+        Human（人型）
+      </div>
+      <div 
+        class="entity-element"
+        draggable="true"
+        @dragstart="onDragStart($event, { type: 'entity', entityType: 'behavior', name: '行为', properties: '属性' })"
+        style="background-color: #f39c12;"
+      >
+        行为属性层
+      </div>
+    </div>
+    
+    <!-- Human Component Diagram Relationships -->
+    <div v-if="diagramType === 'human'" class="elements-section">
+      <h4>关系元素</h4>
+      <div 
+        class="relationship-item"
+        draggable="true"
+        @dragstart="onDragStart($event, { type: 'relationship', relationshipType: 'behavior-link', name: '行为连接' })"
+      >
+        <div class="relationship-line-preview">
+          <svg width="80" height="20">
+            <line x1="5" y1="10" x2="75" y2="10" stroke="#2c3e50" stroke-width="2" stroke-dasharray="8,4" />
+          </svg>
+        </div>
+        <span class="relationship-name">行为连接</span>
+      </div>
+    </div>
+    
+    <!-- Physical Component Diagram Elements -->
+    <div v-if="diagramType === 'physical'" class="elements-section">
+      <h4>实体元素</h4>
+      <div 
+        class="entity-element"
+        draggable="true"
+        @dragstart="onDragStart($event, { type: 'entity', entityType: 'physical-system', name: '物理系统' })"
+        style="background-color: transparent; border: 2px solid #2c3e50;"
+      >
+        物理系统
+      </div>
+      <div 
+        class="entity-element"
+        draggable="true"
+        @dragstart="onDragStart($event, { type: 'entity', entityType: 'physical-component', name: '物理组件' })"
+        style="background-color: #90ee90;"
+      >
+        物理组件
+      </div>
+      <div 
+        class="entity-element"
+        draggable="true"
+        @dragstart="onDragStart($event, { type: 'entity', entityType: 'info-service', name: '信息服务' })"
+        style="background-color: white; border: 1px solid #2c3e50;"
+      >
+        信息服务
+      </div>
+      <div 
+        class="entity-element"
+        draggable="true"
+        @dragstart="onDragStart($event, { type: 'entity', entityType: 'process-entity', name: '过程实体', properties: [] })"
+        style="background-color: #d3d3d3;"
+      >
+        过程实体
+      </div>
+    </div>
+    
+    <!-- Physical Component Diagram Relationships -->
+    <div v-if="diagramType === 'physical'" class="elements-section">
+      <h4>关系元素</h4>
+      <div 
+        class="relationship-item"
+        draggable="true"
+        @dragstart="onDragStart($event, { type: 'relationship', relationshipType: 'system-process-link', name: '系统 - 过程连接' })"
+      >
+        <div class="relationship-line-preview">
+          <svg width="80" height="20">
+            <line x1="5" y1="10" x2="75" y2="10" stroke="#2c3e50" stroke-width="2" stroke-dasharray="8,4" />
+          </svg>
+        </div>
+        <span class="relationship-name">系统 - 过程连接</span>
+      </div>
+      <div 
+        class="relationship-item"
+        draggable="true"
+        @dragstart="onDragStart($event, { type: 'relationship', relationshipType: 'internal-connection', name: '内部连接' })"
+      >
+        <div class="relationship-line-preview">
+          <svg width="80" height="20">
+            <line x1="5" y1="10" x2="75" y2="10" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowhead-preview)" />
+          </svg>
+        </div>
+        <span class="relationship-name">内部连接</span>
+      </div>
+    </div>
+    
+    <!-- Other Diagram Elements -->
+    <div v-if="diagramType !== 'human' && diagramType !== 'physical'" class="elements-section">
       <h4>实体元素</h4>
       <div 
         class="entity-element"
